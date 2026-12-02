@@ -1,0 +1,35 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Habit-Streak | Amer Karim</title>
+<style>
+:root{--p:#059669;--bg:#f0fdf4;--t:#1f2937;--m:#6b7280}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,Segoe UI,Arial;background:var(--bg);color:var(--t)}
+header{padding:14px 22px;background:var(--p);color:#fff;font-weight:700;display:flex;justify-content:space-between}
+main{max-width:860px;margin:20px auto;padding:0 14px}
+.add{display:flex;gap:8px;margin-bottom:16px}input,button{font:inherit;padding:10px;border:1px solid #d1d5db;border-radius:8px}input{flex:1}
+button{background:var(--p);color:#fff;border:0;cursor:pointer;font-weight:600}
+.h{background:#fff;border-radius:14px;padding:14px;margin-bottom:14px;box-shadow:0 2px 8px #0001}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.top b{font-size:18px}.st{color:var(--m);font-size:14px}
+.grid{display:grid;grid-template-columns:repeat(15,1fr);gap:4px;margin-top:10px}
+.d{aspect-ratio:1;border-radius:5px;background:#e5e7eb;cursor:pointer;font-size:10px;color:#6b7280;display:flex;align-items:center;justify-content:center}
+.d.on{background:var(--p);color:#fff}.d.today{outline:2px solid #111}
+.x{background:#fee2e2;color:#b91c1c;padding:4px 10px;font-size:13px}
+</style></head><body>
+<header><span>Amer Karim</span><span>Habit-Streak</span></header>
+<main><div class="add"><input id="n" placeholder="New habit (e.g. Study 2 hours)" onkeydown="if(event.key==='Enter')add()"><button onclick="add()">Add habit</button></div><div id="list"></div>
+<p class="st">Tap a square to mark that day done. Last 60 days shown. Data stays in your browser.</p></main>
+<script>
+let H=JSON.parse(localStorage.getItem('habits')||'[]');
+const key=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const today=()=>key(new Date());
+function save(){localStorage.setItem('habits',JSON.stringify(H));render()}
+function add(){const v=document.getElementById('n').value.trim();if(!v)return;H.push({name:v,days:[]});document.getElementById('n').value='';save()}
+function tog(i,k){const d=H[i].days,x=d.indexOf(k);x<0?d.push(k):d.splice(x,1);save()}
+function streaks(days){const s=new Set(days);let cur=0,d=new Date();if(!s.has(key(d)))d.setDate(d.getDate()-1);
+ while(s.has(key(d))){cur++;d.setDate(d.getDate()-1)}
+ const sorted=[...s].sort();let best=0,run=0,prev=null;sorted.forEach(k=>{const t=new Date(k+'T00:00:00');if(prev&&(t-prev)/864e5===1)run++;else run=1;best=Math.max(best,run);prev=t});return[cur,best]}
+function render(){document.getElementById('list').innerHTML=H.map((h,i)=>{const[c,b]=streaks(h.days);const cells=[];
+ for(let n=59;n>=0;n--){const d=new Date();d.setDate(d.getDate()-n);const k=key(d);cells.push(`<div class="d ${h.days.includes(k)?'on':''} ${k===today()?'today':''}" title="${k}" onclick="tog(${i},'${k}')">${d.getDate()}</div>`)}
+ const done30=h.days.filter(k=>(new Date()-new Date(k+'T00:00:00'))/864e5<30).length;
+ return`<div class="h"><div class="top"><b>${h.name}</b><span class="st">Current streak: <b>${c}</b> | Best: <b>${b}</b> | Last 30 days: <b>${Math.round(done30/30*100)}%</b></span><button class="x" onclick="if(confirm('Delete habit?')){H.splice(${i},1);save()}">Delete</button></div><div class="grid">${cells.join('')}</div></div>`}).join('')||'<p class="st">No habits yet. Add your first one above.</p>'}
+render();
+</script></body></html>
